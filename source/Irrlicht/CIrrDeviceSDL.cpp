@@ -3,6 +3,9 @@
 // For conditions of distribution and use, see copyright notice in irrlicht.h
 
 #include "IrrCompileConfig.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #ifdef _IRR_COMPILE_WITH_SDL_DEVICE_
 
@@ -77,7 +80,9 @@ CIrrDeviceSDL::CIrrDeviceSDL(const SIrrlichtCreationParameters& param)
 			os::Printer::log("SDL initialized", ELL_INFORMATION);
 		}
 
-#if defined(_IRR_WINDOWS_)
+#if defined(__EMSCRIPTEN__)
+		// Browser selects its SDL video device.
+#elif defined(_IRR_WINDOWS_)
 		SDL_putenv("SDL_VIDEODRIVER=directx");
 #elif defined(_IRR_OSX_PLATFORM_)
 		SDL_putenv("SDL_VIDEODRIVER=Quartz");
@@ -90,7 +95,9 @@ CIrrDeviceSDL::CIrrDeviceSDL(const SIrrlichtCreationParameters& param)
 
 	SDL_VERSION(&Info.version);
 
+#ifndef __EMSCRIPTEN__
 	SDL_GetWMInfo(&Info);
+#endif
 	core::stringc sdlversion = "SDL Version ";
 	sdlversion += Info.version.major;
 	sdlversion += ".";
@@ -618,6 +625,34 @@ void CIrrDeviceSDL::setWindowCaption(const wchar_t* text)
 //! presents a surface in the client area
 bool CIrrDeviceSDL::present(video::IImage* surface, void* windowId, core::rect<s32>* srcClip)
 {
+#ifdef __EMSCRIPTEN__
+	// Changed for the web: copy the finished frame to the page's canvas.
+	if (surface->getColorFormat() == video::ECF_A8R8G8B8)
+	{
+		EM_ASM({
+			const width = $1;
+			const height = $2;
+			const context = Module.canvas.getContext('2d');
+			let frame = Module.irrlichtFrame;
+			if (!frame || frame.width !== width || frame.height !== height)
+				frame = Module.irrlichtFrame = context.createImageData(width, height);
+			// Irrlicht stores ARGB and the canvas wants RGBA, so swap red and blue.
+			const target = new Uint32Array(frame.data.buffer);
+			const start = $0 >>> 2;
+			for (let i = 0; i < width * height; i++) {
+				const pixel = HEAPU32[start + i];
+				target[i] = (pixel & 0x0000ff00) | ((pixel >>> 16) & 255) | ((pixel & 255) << 16) | 0xff000000;
+			}
+			context.putImageData(frame, 0, 0);
+			if (!Module.irrlichtFirstFrame) {
+				Module.irrlichtFirstFrame = true;
+				if (Module.onFirstFrame) Module.onFirstFrame();
+			}
+		}, surface->getData(), surface->getDimension().Width, surface->getDimension().Height);
+		return true;
+	}
+#endif
+
 	SDL_Surface *sdlSurface = SDL_CreateRGBSurfaceFrom(
 			surface->getData(), surface->getDimension().Width, surface->getDimension().Height,
 			surface->getBitsPerPixel(), surface->getPitch(),
