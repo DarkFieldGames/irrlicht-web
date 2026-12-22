@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Irrlicht on the web</title>
+<style>
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #101820; color: #eee; font: 14px sans-serif; }
+canvas { max-width: 100%; outline: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<p id="status" role="status">Loading…</p>
+<script>
+const say = text => { document.getElementById('status').textContent = text; };
+const canvas = document.getElementById('canvas');
+var Module = {
+  canvas,
+  // Called once by Irrlicht, after the first frame is on the canvas.
+  onFirstFrame() {
+    canvas.focus();
+    say('Turn the cube with the left and right arrow keys.');
+  },
+  onAbort(reason) { say('The program stopped: ' + reason); },
+};
+canvas.addEventListener('click', () => canvas.focus());
+addEventListener('keydown', event => { if (event.key.startsWith('Arrow')) event.preventDefault(); });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
