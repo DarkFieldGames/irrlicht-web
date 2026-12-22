@@ -98,7 +98,9 @@
 #define _IRR_LINUX_PLATFORM_
 #endif
 #define _IRR_POSIX_API_
+#ifndef __EMSCRIPTEN__
 #define _IRR_COMPILE_WITH_X11_DEVICE_
+#endif
 #endif
 
 

@@ -1,0 +1,7 @@
+# Made by web/build.py
+/lib/Web/
+/web/example/build/
+/source/Irrlicht/**/*.o
+/source/Irrlicht/**/*.d
+/source/Irrlicht/libIrrlicht.a
+__pycache__/
